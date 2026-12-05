@@ -49,10 +49,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         MockState.setConfig(prefs.load())
-        // 坐标变化自动落盘，下次启动沿用；拖动地图/摇杆会高频更新，节流后再写
+        // 坐标落盘只在「没在模拟」时做：摇杆和路线推进每秒都在改坐标，
+        // 运行中照常写盘等于每秒一次 SharedPreferences 提交，纯属磨损闪存。
         MockState.config
             .debounce(SAVE_DEBOUNCE_MS)
-            .onEach { prefs.save(it) }
+            .onEach { if (!MockState.running.value) prefs.save(it) }
+            .launchIn(viewModelScope)
+
+        // 停止模拟时补存一次最终位置，下次进来还停在原地
+        MockState.running
+            .onEach { running -> if (!running) prefs.save(MockState.config.value) }
             .launchIn(viewModelScope)
     }
 

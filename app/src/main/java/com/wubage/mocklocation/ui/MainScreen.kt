@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -380,7 +381,10 @@ private fun CoordinateSection(
 
 /**
  * 数值输入框：内部维护文本状态，避免「输入一半就被格式化回写」导致无法编辑。
- * 外部数值变化（如摇杆移动、地图选点）时同步刷新文本。
+ *
+ * 外部数值会变（地图选点、摇杆移动、路线推进），需要同步到输入框；
+ * 但用户正在输入时不能打断。之前拿 value 当 remember 的 key，等于每来一个新坐标
+ * 就重建整个输入框——半截内容和光标位置全丢。现在改成聚焦期间不覆盖、失焦后补齐。
  */
 @Composable
 private fun DoubleField(
@@ -391,11 +395,17 @@ private fun DoubleField(
     modifier: Modifier = Modifier,
     decimals: Int = 6
 ) {
-    var text by remember(value) {
-        mutableStateOf(String.format(Locale.US, "%.${decimals}f", value))
+    var focused by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf(formatDouble(value, decimals)) }
+
+    LaunchedEffect(value, focused) {
+        if (focused) return@LaunchedEffect
+        val formatted = formatDouble(value, decimals)
+        if (text != formatted) text = formatted
     }
+
     OutlinedTextField(
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { focused = it.isFocused },
         value = text,
         onValueChange = { input ->
             text = input
@@ -407,6 +417,9 @@ private fun DoubleField(
         shape = RoundedCornerShape(12.dp)
     )
 }
+
+private fun formatDouble(value: Double, decimals: Int): String =
+    String.format(Locale.US, "%.${decimals}f", value)
 
 @Composable
 private fun PresetSection(onPick: (Double, Double) -> Unit) {

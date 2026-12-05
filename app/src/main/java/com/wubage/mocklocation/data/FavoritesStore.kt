@@ -26,14 +26,25 @@ class FavoritesStore(context: Context) {
     }.getOrDefault(emptyList())
 
     fun add(name: String, latitude: Double, longitude: Double): Favorite {
+        val existing = load()
         val favorite = Favorite(
-            id = System.currentTimeMillis(),
-            name = name.trim().ifBlank { "位置 ${load().size + 1}" },
+            id = nextId(existing),
+            name = name.trim().ifBlank { "位置 ${existing.size + 1}" },
             latitude = latitude,
             longitude = longitude
         )
-        saveAll(load() + favorite)
+        saveAll(existing + favorite)
         return favorite
+    }
+
+    /**
+     * 生成不会重复的 id。
+     * 之前直接用 currentTimeMillis()，同一毫秒内连点两次收藏会拿到相同 id，
+     * 之后删一个就把两条一起删掉。这里保证严格大于已有最大值。
+     */
+    private fun nextId(existing: List<Favorite>): Long {
+        val maxExisting = existing.maxOfOrNull { it.id } ?: 0L
+        return maxOf(System.currentTimeMillis(), maxExisting + 1)
     }
 
     fun remove(id: Long) {

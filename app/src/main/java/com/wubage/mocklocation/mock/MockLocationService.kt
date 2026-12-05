@@ -53,10 +53,24 @@ class MockLocationService : Service() {
     }
 
     private fun startMocking() {
-        if (MockState.running.value) return
+        // 先确保前台通知在位：startForegroundService 之后 5 秒内不调用 startForeground 会被系统直接杀掉。
+        // 这里必须在「已在运行」判断之前做——服务被二次拉起时同样受这个时限约束。
+        val foregroundReady = runCatching { startForegroundCompat() }
+            .onFailure { Log.w(TAG, "startForeground failed", it) }
+            .isSuccess
 
-        // 必须先显示前台通知：startForegroundService 后有 5 秒时限，否则 Android 12+ 直接崩溃
-        startForegroundCompat()
+        if (!foregroundReady) {
+            // Android 14 起 location 类型的前台服务要求已授予定位权限，
+            // 用户拒绝时 startForeground 会抛 SecurityException，这里降级成可读的提示而不是闪退。
+            MockState.setError(
+                "无法启动前台服务：请先授予定位权限（Android 14 起模拟定位需要定位权限才能常驻通知）"
+            )
+            MockState.setRunning(false)
+            stopSelf()
+            return
+        }
+
+        if (MockState.running.value) return
 
         val result = engine.install()
         if (result.isFailure) {
