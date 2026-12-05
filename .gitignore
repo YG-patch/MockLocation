@@ -1,0 +1,25 @@
+# Gradle / 构建产物
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 本机路径与服务端地址，绝不能提交
+local.properties
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+*.hprof
+captures/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+
+# 分发包（走 GitHub Releases，不进源码库）
+*.apk
+*.aab
+*.ap_
+*.dex
+.cxx/
