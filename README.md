@@ -95,6 +95,8 @@ app/src/main/java/io/github/ygpatch/mocklocation/
 - **Android 14+ 的坑**：前台服务 `type=location` 需要定位权限，用户拒绝授权时 `startForeground()` 会抛 `SecurityException`。
 - 服务用 `START_NOT_STICKY`，没有电池优化白名单的话息屏会被系统回收。
 
+构建环境、坐标系、地图交互上实际踩过的坑，单独记在 [NOTES.md](NOTES.md)。如果打算改这个项目，建议先看那份。
+
 ## License
 
 MIT，见 [LICENSE](LICENSE)。
