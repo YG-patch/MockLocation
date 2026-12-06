@@ -89,10 +89,10 @@ app/src/main/java/io/github/ygpatch/mocklocation/
 
 说清楚省得踩坑：
 
-- **只骗得过直接读定位的应用**。`Location.isMock()` / `isFromMockProvider()` 一查就露；WiFi BSSID、基站、传感器交叉验证也都能识破。要靠这个过风控是不现实的。
+- **只骗得过直接读定位的应用**。`Location.isMock()` / `isFromMockProvider()` 一查就露 —— 这两个标记由 system_server 在每次回调时自己置位，应用层没有任何 API 能覆盖；WiFi BSSID、基站、传感器交叉验证也都能识破。要靠这个过风控是不现实的。
 - **国产 ROM 可能不认**。部分系统限制了第三方应用注册 test provider，入口也被藏起来，需要按机型实测。
 - **FUSED provider 在带 GMS 的机器上大概率注册失败**。代码里已经降级处理：GPS / NETWORK 成功就继续跑。
-- **Android 14+ 的坑**：前台服务 `type=location` 需要定位权限，用户拒绝授权时 `startForeground()` 会抛 `SecurityException`。
+- **Android 14+ 需要定位权限**：前台服务 `type=location` 必须持有 `ACCESS_FINE_LOCATION`。用户拒绝授权时通知起不来，应用会给出提示后自行停止，不会崩。但这一步绕不开 —— 想常驻就必须给权限。
 - 服务用 `START_NOT_STICKY`，没有电池优化白名单的话息屏会被系统回收。
 
 构建环境、坐标系、地图交互上实际踩过的坑，单独记在 [NOTES.md](NOTES.md)。如果打算改这个项目，建议先看那份。
