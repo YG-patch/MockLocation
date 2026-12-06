@@ -1,6 +1,6 @@
 # MockLocation
 
-Android 上手动指定 GPS 坐标的调试工具。地图上点一个点，或者在摇杆/路线上跑起来，让系统以为你就在那儿。
+Android 上手动指定 GPS 坐标的调试工具。地图上点一个点，或者在摇杆/路线上跑起来，让系统把这份坐标当成你的当前位置分发出去。
 
 只用于调试和测试。
 
@@ -10,15 +10,15 @@ Android 上手动指定 GPS 坐标的调试工具。地图上点一个点，或�
 
 ## 原理
 
-Android 从 API 19 起给普通应用留了一个口子：向系统注册一个 **test location provider**。注册之后，你往这个 provider 里 `setTestProviderLocation()` 什么坐标，系统就把它当成真实定位喂给其他应用 —— 不需要 root，不需要 Xposed。
+Android 从 4.3（API 18）起允许普通应用注册一个 **test location provider** —— 前提是被用户选为「模拟位置信息应用」。注册之后，你往这个 provider 里 `setTestProviderLocation()` 什么坐标，系统就把它当成真实定位喂给其他应用，不需要 root，也不需要 Xposed。
 
 这个 App 就是那个 provider 的控制面板。它做的事只有三件：
 
-1. `LocationManager.addTestProvider()` 注册 GPS / NETWORK / FUSED 三个 provider，并 `setTestProviderEnabled()`
+1. `LocationManager.addTestProvider()` 注册 GPS / NETWORK 两个 provider（API 31+ 再试一次 FUSED），并 `setTestProviderEnabled()`
 2. 前台服务里按固定间隔 `setTestProviderLocation()` 推送当前坐标
 3. 停止时 `removeTestProvider()` 撤掉注册
 
-权限 `ACCESS_MOCK_LOCATION` 是 `signature|development` 级别，写在 manifest 里没有任何作用。真正生效的是 AppOps 里的 `OP_MOCK_LOCATION`，由开发者选项控制 —— 见下面的「前提条件」。
+权限 `ACCESS_MOCK_LOCATION` 是 `signature|development` 级别，写在 manifest 里没有任何作用。真正生效的是 AppOps 里的 `OP_MOCK_LOCATION`，由开发者选项控制 —— 见下面的「前提条件」。应用启动时也会用 `AppOpsManager` 自检一次授权状态。
 
 ## 功能
 
@@ -46,7 +46,7 @@ Android 从 API 19 起给普通应用留了一个口子：向系统注册一个 
 adb shell appops set io.github.ygpatch.mocklocation android:mock_location allow
 ```
 
-没做这一步，点「开始模拟」会直接抛 `SecurityException`。
+没做这一步，点「开始模拟」会失败 —— 异常被捕获后提示「未获得模拟位置授权」，不会闪退。
 
 ## 构建
 
@@ -84,14 +84,25 @@ app/src/main/java/io/github/ygpatch/mocklocation/
 ├── map/         OsmMapView（地图封装）、TileSources（高德瓦片）、GeoConvert（坐标系纠偏）
 ├── ui/          MainScreen、Joystick、各功能分区
 ├── data/        Prefs、FavoritesStore（SharedPreferences + org.json）
-└── model/       MockState、Favorite、TileSource
+├── model/       MockState、Favorite、TileSource
+└── util/        MockPermission（用 AppOps 自检模拟位置授权）
 ```
+
+## 验证是否生效
+
+启动模拟后，用 adb 看系统里是否真的挂上了 mock provider：
+
+```sh
+adb shell dumpsys location | grep -i mock
+```
+
+能看到带 `mock` 的 provider 条目，就说明注册成功。此时打开任意地图应用，当前位置应该停在你设的那个点上。
 
 ## 已知限制
 
 说清楚省得踩坑：
 
-- **只骗得过直接读定位的应用**。`Location.isMock()` / `isFromMockProvider()` 一查就露 —— 这两个标记由 system_server 在每次回调时自己置位，应用层没有任何 API 能覆盖；WiFi BSSID、基站、传感器交叉验证也都能识破。要靠这个过风控是不现实的。
+- **只骗得过不检查 mock 标记的应用**。`Location.isMock()` / `isFromMockProvider()` 一查就露 —— 这两个标记由 system_server 在每次回调时自己置位，应用层没有任何 API 能覆盖；WiFi BSSID、基站、传感器交叉验证也都能识破。要靠这个过风控是不现实的。
 - **国产 ROM 可能不认**。部分系统限制了第三方应用注册 test provider，入口也被藏起来，需要按机型实测。
 - **FUSED provider 在带 GMS 的机器上大概率注册失败**。代码里已经降级处理：GPS / NETWORK 成功就继续跑。
 - **Android 14+ 需要定位权限**：前台服务 `type=location` 必须持有 `ACCESS_FINE_LOCATION`。用户拒绝授权时通知起不来，应用会给出提示后自行停止，不会崩。但这一步绕不开 —— 想常驻就必须给权限。
