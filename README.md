@@ -41,7 +41,7 @@ Android 从 API 19 起给普通应用留了一个口子：向系统注册一个 
 或者用 adb：
 
 ```sh
-adb shell appops set com.wubage.mocklocation android:mock_location allow
+adb shell appops set io.github.ygpatch.mocklocation android:mock_location allow
 ```
 
 没做这一步，点「开始模拟」会直接抛 `SecurityException`。

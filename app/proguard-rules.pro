@@ -13,4 +13,4 @@
 
 # 本 App 与系统 LocationManager 交互的 provider 名是字符串常量，
 # 不需要额外 keep；但 Service 被 manifest 引用，不能让 R8 改名删掉
--keep class com.wubage.mocklocation.mock.MockLocationService { *; }
+-keep class io.github.ygpatch.mocklocation.mock.MockLocationService { *; }

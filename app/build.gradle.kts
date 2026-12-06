@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.wubage.mocklocation"
+    namespace = "io.github.ygpatch.mocklocation"
     compileSdk = 37
 
     androidResources {
@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wubage.mocklocation"
+        applicationId = "io.github.ygpatch.mocklocation"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
