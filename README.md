@@ -77,7 +77,7 @@ $env:JAVA_HOME = "D:\Android Studio\jbr"
 - 地图用 [osmdroid](https://github.com/osmdroid/osmdroid) 原生 View 包在 `AndroidView` 里，避开 Google Maps 的 API key
 
 ```
-app/src/main/java/com/wubage/mocklocation/
+app/src/main/java/io/github/ygpatch/mocklocation/
 ├── mock/        MockEngine（注册 provider）、MockLocationService（推送循环）、RouteMath（插值/方位角）
 ├── map/         OsmMapView（地图封装）、TileSources（高德瓦片）、GeoConvert（坐标系纠偏）
 ├── ui/          MainScreen、Joystick、各功能分区
